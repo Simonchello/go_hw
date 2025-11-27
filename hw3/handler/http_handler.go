@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"hw3/domain"
 	"hw3/service"
@@ -20,6 +19,12 @@ func NewHTTPHandler(service *service.BalanceService) *HTTPHandler {
 	return &HTTPHandler{
 		service: service,
 	}
+}
+
+func (h *HTTPHandler) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /balance/{id}/deposit", h.DepositHandler)
+	mux.HandleFunc("GET /balance/{id}", h.GetBalanceHandler)
+	mux.HandleFunc("POST /balance/transfer", h.TransferHandler)
 }
 
 	// Deposit
@@ -41,13 +46,8 @@ type ErrorResponse struct {
 
 // Deposit
 func (h *HTTPHandler) DepositHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		h.sendError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Extract id
-	userID, err := h.extractUserID(r.URL.Path, "/balance/", "/deposit")
+	idStr := r.PathValue("id")
+	userID, err := strconv.Atoi(idStr)
 	if err != nil {
 		h.sendError(w, "Invalid user ID", http.StatusBadRequest)
 		return
@@ -73,13 +73,8 @@ func (h *HTTPHandler) DepositHandler(w http.ResponseWriter, r *http.Request) {
 
 // GetBalance
 func (h *HTTPHandler) GetBalanceHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		h.sendError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Extract id
-	userID, err := h.extractUserID(r.URL.Path, "/balance/", "")
+	idStr := r.PathValue("id")
+	userID, err := strconv.Atoi(idStr)
 	if err != nil {
 		h.sendError(w, "Invalid user ID", http.StatusBadRequest)
 		return
@@ -119,30 +114,6 @@ func (h *HTTPHandler) TransferHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Answer
 	h.sendJSON(w, map[string]string{"status": "success"}, http.StatusOK)
-}
-
-// extractID
-func (h *HTTPHandler) extractUserID(path, prefix, suffix string) (int, error) {
-	// Remove prefix if not needed
-	if !strings.HasPrefix(path, prefix) {
-		return 0, errors.New("invalid path")
-	}
-	path = strings.TrimPrefix(path, prefix)
-
-	if suffix != "" {
-		if !strings.HasSuffix(path, suffix) {
-			return 0, errors.New("invalid path")
-		}
-		path = strings.TrimSuffix(path, suffix)
-	}
-
-	// Parse id
-	userID, err := strconv.Atoi(path)
-	if err != nil {
-		return 0, err
-	}
-
-	return userID, nil
 }
 
 // Error

@@ -27,17 +27,7 @@ func main() {
 
 	// set http
 	mux := http.NewServeMux()
-	mux.HandleFunc("/balance/transfer", httpHandler.TransferHandler)
-	mux.HandleFunc("/balance/", func(w http.ResponseWriter, r *http.Request) {
-		// Check balance req
-		if r.Method == http.MethodPost {
-			httpHandler.DepositHandler(w, r)
-		} else if r.Method == http.MethodGet {
-			httpHandler.GetBalanceHandler(w, r)
-		} else {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
+	httpHandler.RegisterRoutes(mux)
 
 	// Create server
 	server := &http.Server{
